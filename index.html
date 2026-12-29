@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AWS Amplify - Tic-Tac-Toe</title>
+    <title>AWS Amplify - Tic-Tac-Toe (2 Players)</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -38,14 +38,14 @@
             font-size: 22px;
             margin-top: 4px;
         }
-        .win-color { color: #00e676; }
-        .loss-color { color: #ff5252; }
+        .player-x-color { color: #00e5ff; }
+        .player-o-color { color: #ff5252; }
         .draw-color { color: #ffeb3b; }
         .status {
             font-size: 20px;
             margin-bottom: 15px;
             font-weight: bold;
-            color: #00e676;
+            color: #00e5ff;
             min-height: 28px;
         }
         .board {
@@ -108,12 +108,12 @@
     <h1>❌ Tic-Tac-Toe ⭕</h1>
 
     <div class="scoreboard">
-        <div class="score-box win-color">You (X) <span id="playerScore">0</span></div>
+        <div class="score-box player-x-color">Player X <span id="playerXScore">0</span></div>
         <div class="score-box draw-color">Draws <span id="drawScore">0</span></div>
-        <div class="score-box loss-color">Computer (O) <span id="computerScore">0</span></div>
+        <div class="score-box player-o-color">Player O <span id="playerOScore">0</span></div>
     </div>
 
-    <div class="status" id="status">Your Turn (X)</div>
+    <div class="status" id="status">Player X's Turn</div>
 
     <div class="board" id="board">
         <div class="cell" data-index="0"></div>
@@ -136,8 +136,9 @@
         const cells = document.querySelectorAll('.cell');
         const statusText = document.getElementById('status');
         let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
         let gameActive = true;
-        let scores = { player: 0, computer: 0, draw: 0 };
+        let scores = { X: 0, O: 0, draw: 0 };
 
         const winConditions = [, [3, 4, 5], [6, 7, 8], // Rows, [1, 4, 7], [2, 5, 8], // Columns, [2, 4, 6]             // Diagonals
         ];
@@ -148,12 +149,12 @@
             const index = e.target.getAttribute('data-index');
             if (board[index] !== "" || !gameActive) return;
 
-            makeMove(index, "X");
+            makeMove(index, currentPlayer);
 
-            if (checkWinner("X")) {
+            if (checkWinner(currentPlayer)) {
                 statusText.style.color = "#00e676";
-                statusText.textContent = "🎉 Congratulations! You Won!";
-                scores.player++;
+                statusText.textContent = `🎉 Player ${currentPlayer} Wins!`;
+                scores[currentPlayer]++;
                 updateScoreboard();
                 gameActive = false;
                 return;
@@ -168,66 +169,16 @@
                 return;
             }
 
-            statusText.style.color = "#ff9900";
-            statusText.textContent = "Computer is thinking...";
-            gameActive = false;
-
-            setTimeout(() => {
-                computerMove();
-            }, 450);
+            // Switch turn between Player X and Player O
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusText.style.color = currentPlayer === "X" ? "#00e5ff" : "#ff5252";
+            statusText.textContent = `Player ${currentPlayer}'s Turn`;
         }
 
         function makeMove(index, player) {
             board[index] = player;
             cells[index].textContent = player;
             cells[index].classList.add(player.toLowerCase());
-        }
-
-        function computerMove() {
-            let move = findBestMove("O") ?? findBestMove("X") ?? getRandomEmptyCell();
-
-            if (move !== null) {
-                makeMove(move, "O");
-
-                if (checkWinner("O")) {
-                    statusText.style.color = "#ff5252";
-                    statusText.textContent = "🤖 Computer Won!";
-                    scores.computer++;
-                    updateScoreboard();
-                    gameActive = false;
-                    return;
-                }
-
-                if (!board.includes("")) {
-                    statusText.style.color = "#ffeb3b";
-                    statusText.textContent = "🤝 It's a Draw!";
-                    scores.draw++;
-                    updateScoreboard();
-                    gameActive = false;
-                    return;
-                }
-
-                statusText.style.color = "#00e676";
-                statusText.textContent = "Your Turn (X)";
-                gameActive = true;
-            }
-        }
-
-        function findBestMove(player) {
-            for (let condition of winConditions) {
-                const [a, b, c] = condition;
-                const line = [board[a], board[b], board[c]];
-                if (line.filter(val => val === player).length === 2 && line.includes("")) {
-                    return condition[line.indexOf("")];
-                }
-            }
-            return null;
-        }
-
-        function getRandomEmptyCell() {
-            const emptyIndices = board.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
-            if (emptyIndices.length === 0) return null;
-            return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         }
 
         function checkWinner(player) {
@@ -237,16 +188,17 @@
         }
 
         function updateScoreboard() {
-            document.getElementById('playerScore').textContent = scores.player;
-            document.getElementById('computerScore').textContent = scores.computer;
+            document.getElementById('playerXScore').textContent = scores.X;
+            document.getElementById('playerOScore').textContent = scores.O;
             document.getElementById('drawScore').textContent = scores.draw;
         }
 
         function restartGame() {
             board = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
             gameActive = true;
-            statusText.style.color = "#00e676";
-            statusText.textContent = "Your Turn (X)";
+            statusText.style.color = "#00e5ff";
+            statusText.textContent = "Player X's Turn";
             cells.forEach(cell => {
                 cell.textContent = "";
                 cell.classList.remove("x", "o");
@@ -254,7 +206,7 @@
         }
 
         function resetScores() {
-            scores = { player: 0, computer: 0, draw: 0 };
+            scores = { X: 0, O: 0, draw: 0 };
             updateScoreboard();
             restartGame();
         }
