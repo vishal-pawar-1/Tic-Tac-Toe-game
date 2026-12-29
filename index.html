@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Amplify - Tic-Tac-Toe</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #232f3e 0%, #1a242f 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            color: #ff9900;
+            margin-bottom: 10px;
+        }
+        .scoreboard {
+            display: flex;
+            gap: 20px;
+            background-color: rgba(255, 255, 255, 0.08);
+            padding: 12px 24px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .score-box {
+            text-align: center;
+        }
+        .score-box span {
+            display: block;
+            font-size: 22px;
+            margin-top: 4px;
+        }
+        .win-color { color: #00e676; }
+        .loss-color { color: #ff5252; }
+        .draw-color { color: #ffeb3b; }
+        .status {
+            font-size: 20px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #00e676;
+            min-height: 28px;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 10px;
+            background-color: #ff9900;
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+        .cell {
+            background-color: #232f3e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 48px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.2s;
+            user-select: none;
+        }
+        .cell:hover {
+            background-color: #2e3d4f;
+        }
+        .cell.x { color: #00e5ff; }
+        .cell.o { color: #ff5252; }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+        }
+        button {
+            background-color: #ff9900;
+            color: #232f3e;
+            border: none;
+            padding: 12px 22px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #e68a00;
+        }
+        button.secondary {
+            background-color: #546e7a;
+            color: white;
+        }
+        button.secondary:hover {
+            background-color: #455a64;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>❌ Tic-Tac-Toe ⭕</h1>
+
+    <div class="scoreboard">
+        <div class="score-box win-color">You (X) <span id="playerScore">0</span></div>
+        <div class="score-box draw-color">Draws <span id="drawScore">0</span></div>
+        <div class="score-box loss-color">Computer (O) <span id="computerScore">0</span></div>
+    </div>
+
+    <div class="status" id="status">Your Turn (X)</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <div class="controls">
+        <button onclick="restartGame()">Next Round</button>
+        <button class="secondary" onclick="resetScores()">Reset Score</button>
+    </div>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = true;
+        let scores = { player: 0, computer: 0, draw: 0 };
+
+        const winConditions = [, [3, 4, 5], [6, 7, 8], // Rows, [1, 4, 7], [2, 5, 8], // Columns, [2, 4, 6]             // Diagonals
+        ];
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+        function handleCellClick(e) {
+            const index = e.target.getAttribute('data-index');
+            if (board[index] !== "" || !gameActive) return;
+
+            makeMove(index, "X");
+
+            if (checkWinner("X")) {
+                statusText.style.color = "#00e676";
+                statusText.textContent = "🎉 Congratulations! You Won!";
+                scores.player++;
+                updateScoreboard();
+                gameActive = false;
+                return;
+            }
+
+            if (!board.includes("")) {
+                statusText.style.color = "#ffeb3b";
+                statusText.textContent = "🤝 It's a Draw!";
+                scores.draw++;
+                updateScoreboard();
+                gameActive = false;
+                return;
+            }
+
+            statusText.style.color = "#ff9900";
+            statusText.textContent = "Computer is thinking...";
+            gameActive = false;
+
+            setTimeout(() => {
+                computerMove();
+            }, 450);
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            cells[index].textContent = player;
+            cells[index].classList.add(player.toLowerCase());
+        }
+
+        function computerMove() {
+            let move = findBestMove("O") ?? findBestMove("X") ?? getRandomEmptyCell();
+
+            if (move !== null) {
+                makeMove(move, "O");
+
+                if (checkWinner("O")) {
+                    statusText.style.color = "#ff5252";
+                    statusText.textContent = "🤖 Computer Won!";
+                    scores.computer++;
+                    updateScoreboard();
+                    gameActive = false;
+                    return;
+                }
+
+                if (!board.includes("")) {
+                    statusText.style.color = "#ffeb3b";
+                    statusText.textContent = "🤝 It's a Draw!";
+                    scores.draw++;
+                    updateScoreboard();
+                    gameActive = false;
+                    return;
+                }
+
+                statusText.style.color = "#00e676";
+                statusText.textContent = "Your Turn (X)";
+                gameActive = true;
+            }
+        }
+
+        function findBestMove(player) {
+            for (let condition of winConditions) {
+                const [a, b, c] = condition;
+                const line = [board[a], board[b], board[c]];
+                if (line.filter(val => val === player).length === 2 && line.includes("")) {
+                    return condition[line.indexOf("")];
+                }
+            }
+            return null;
+        }
+
+        function getRandomEmptyCell() {
+            const emptyIndices = board.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
+            if (emptyIndices.length === 0) return null;
+            return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+        }
+
+        function checkWinner(player) {
+            return winConditions.some(condition => {
+                return condition.every(index => board[index] === player);
+            });
+        }
+
+        function updateScoreboard() {
+            document.getElementById('playerScore').textContent = scores.player;
+            document.getElementById('computerScore').textContent = scores.computer;
+            document.getElementById('drawScore').textContent = scores.draw;
+        }
+
+        function restartGame() {
+            board = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            statusText.style.color = "#00e676";
+            statusText.textContent = "Your Turn (X)";
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.classList.remove("x", "o");
+            });
+        }
+
+        function resetScores() {
+            scores = { player: 0, computer: 0, draw: 0 };
+            updateScoreboard();
+            restartGame();
+        }
+    </script>
+
+</body>
+</html>
